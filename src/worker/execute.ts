@@ -25,6 +25,7 @@ export function execute(request: GameRequest): GameRoom {
     case 'gomokuMove': if (Object.keys(room.disconnected ?? {}).length) throw new Error('상대의 재접속을 기다리고 있습니다.'); engine.move(room, actor, data as Parameters<GomokuEngine['move']>[2]); break;
     case 'gomokuResign': engine.resign(room, actor, data as Parameters<GomokuEngine['resign']>[2]); break;
     case 'gomokuUndo': if (Object.keys(room.disconnected ?? {}).length) throw new Error('상대의 재접속을 기다리고 있습니다.'); engine.undo(room, actor, data as Parameters<GomokuEngine['undo']>[2]); break;
+    case 'gomokuDraw': engine.draw(room, actor, data as Parameters<GomokuEngine['draw']>[2]); break;
     case 'advance':
       if (!Object.keys(room.disconnected ?? {}).length) engine.advance(room);
       break;

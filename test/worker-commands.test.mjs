@@ -63,6 +63,28 @@ test('executes a legal action and rejects stale board move numbers', () => {
 });
 
 if (type === 'gomoku') {
+  test('draw requires the opponent to accept the current offer, never a spectator or stale request', () => {
+    let state = execute(request(room(), 'start'));
+    const draw = (actor, action, requestId = state.gomoku.drawRequest?.id) => execute(request(state, 'gomokuDraw', actor, { id: state.gomoku.id, moveNumber: state.gomoku.moves.length, action, requestId }));
+    assert.throws(() => draw('watcher', 'request'));
+    state = draw('a', 'request');
+    const first = state.gomoku.drawRequest.id;
+    assert.equal(state.gomoku.phase, 'playing');
+    assert.throws(() => draw('a', 'accept'));
+    assert.throws(() => draw('watcher', 'accept'));
+    state = draw('b', 'reject');
+    assert.equal(state.gomoku.drawRequest, null);
+    state = draw('a', 'request');
+    assert.throws(() => draw('b', 'accept', first));
+    state = execute(move(state, 'a'));
+    assert.equal(state.gomoku.drawRequest, null);
+    state = draw('b', 'request');
+    state = draw('a', 'accept');
+    assert.equal(state.gomoku.phase, 'finished');
+    assert.equal(state.gomoku.winnerId, null);
+    assert.equal(state.gomoku.endsAt, 0);
+    assert.equal(state.gomoku.drawRequest, null);
+  });
   test('detects five in a row, resignation, and server-side timeout', () => {
     let state = execute(request(room(), 'start'));
     for (let x = 0; x < 5; x++) {
