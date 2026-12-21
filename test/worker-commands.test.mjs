@@ -76,6 +76,9 @@ if (type === 'gomoku') {
     assert.equal(state.gomoku.drawRequest, null);
     state = draw('a', 'request');
     assert.throws(() => draw('b', 'accept', first));
+    assert.throws(() => execute(move(state, 'a')));
+    assert.equal(state.gomoku.drawRequest.playerId, 'a');
+    state = draw('b', 'reject');
     state = execute(move(state, 'a'));
     assert.equal(state.gomoku.drawRequest, null);
     state = draw('b', 'request');
