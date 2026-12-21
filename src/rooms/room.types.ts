@@ -1,5 +1,5 @@
-import type { GomokuState } from '../games/gomoku/gomoku.types.js';
-import type { GameType } from '../games/catalog.js';
+import type { GomokuState } from '../gomoku/gomoku.types.js';
+import type { GameType } from '../gomoku/game.types.js';
 
 export interface GameRoom {
   id: string;

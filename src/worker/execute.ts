@@ -1,5 +1,5 @@
-import { GomokuEngine } from '../games/gomoku/gomoku.engine.js';
-import { syncGomokuSeats } from '../games/gomoku/gomoku-seats.js';
+import { GomokuEngine } from '../gomoku/gomoku.engine.js';
+import { syncGomokuSeats } from '../gomoku/gomoku-seats.js';
 import type { GameRequest } from '../messaging/game-transport.js';
 import type { GameRoom } from '../rooms/room.types.js';
 const engine = new GomokuEngine();

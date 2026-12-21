@@ -1,4 +1,4 @@
-import type { GameRoom } from '../../rooms/room.types.js';
+import type { GameRoom } from '../rooms/room.types.js';
 
 // Keep vacancies explicit: a lone white player must remain in seat 2.
 export function syncGomokuSeats(room: GameRoom) {

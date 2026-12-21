@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { GameRoom } from '../../rooms/room.types.js';
+import type { GameRoom } from '../rooms/room.types.js';
 import { isGomokuDoubleThree } from './gomoku-forbidden.js';
 export class GomokuEngine {
   start(room: GameRoom) {
