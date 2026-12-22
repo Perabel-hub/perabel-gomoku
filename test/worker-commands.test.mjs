@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { execute } from '../dist/worker/execute.js';
+import { hasPossibleFive } from '../dist/gomoku/gomoku-draw.js';
 
 const type = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).name.replace('@perabel/', '').replace('-server', '');
 const boardGame = !['gomoku', 'poker'].includes(type);
@@ -95,6 +96,7 @@ if (type === 'gomoku') {
       if (x < 4) state = execute(move(state, 'b', { x, y: 2 }));
     }
     assert.equal(state.gomoku.winnerId, 'a');
+    assert.deepEqual([...state.gomoku.winningCells].sort((a,b)=>a-b), [0,1,2,3,4]);
     let active = execute(request(room(), 'start'));
     active.gomoku.endsAt = Date.now() - 1;
     const expired = execute(request(active, 'advance', ''));
@@ -136,3 +138,49 @@ if (type === 'othello') {
     assert.equal(state.boardGame.phase, 'finished');
   });
 }
+
+test('draw detection checks all five-cell directions and only ends when both colors are blocked', () => {
+  const size = 9;
+  const pattern = Array.from({ length: size * size }, (_, i) => (i % size + 2 * Math.floor(i / size)) % 4 < 2 ? 1 : 2);
+  assert.equal(hasPossibleFive(pattern, size), false);
+  for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    for (const stone of [1, 2]) {
+      const board = [...pattern];
+      const y = dy < 0 ? 4 : 0;
+      for (let i = 0; i < 5; i++) board[(y + dy * i) * size + dx * i] = i === 4 ? 0 : stone;
+      assert.equal(hasPossibleFive(board, size), true);
+    }
+  }
+  for (const boardSize of [9, 13, 15, 19]) {
+    assert.equal(hasPossibleFive(Array(boardSize ** 2).fill(0), boardSize), true);
+  }
+});
+
+test('automatically draws a blocked board before it fills, and rejects further moves', () => {
+  const size = 9;
+  let state = execute(request({ ...room(), boardSize: size, gomokuForbidDoubleThree: false }, 'start'));
+  const pattern = Array.from({ length: size * size }, (_, i) => (i % size + 2 * Math.floor(i / size)) % 4 < 2 ? 1 : 2);
+  // Leave several spaces. Choose a black placement which blocks the last possible white run.
+  let fixture;
+  for (let last = 0; last < pattern.length && !fixture; last++) {
+    if (pattern[last] !== 1) continue;
+    for (let hole = 0; hole < pattern.length && !fixture; hole++) {
+      if (hole === last) continue;
+      const after = [...pattern]; after[hole] = 0;
+      const before = [...after]; before[last] = 0;
+      if (hasPossibleFive(before, size) && !hasPossibleFive(after, size)) fixture = { before, last };
+    }
+  }
+  assert.ok(fixture, 'a final blocking move exists');
+  state.gomoku.board = fixture.before;
+  state.gomoku.moves = fixture.before.flatMap((stone, i) => stone ? [{ x: i % size, y: Math.floor(i / size), stone }] : []);
+  state = execute(move(state, 'a', { x: fixture.last % size, y: Math.floor(fixture.last / size) }));
+  assert.equal(state.gomoku.phase, 'finished');
+  assert.equal(state.gomoku.winnerId, null);
+  assert.equal(state.gomoku.endsAt, 0);
+  assert.equal(state.gomoku.turnId, '');
+  assert.deepEqual(state.gomoku.winningCells, []);
+  assert.ok(state.gomoku.board.includes(0));
+  assert.match(state.gomoku.result, /무승부/);
+  assert.throws(() => execute(move(state, 'b')));
+});
